@@ -40,7 +40,8 @@
         "ms-azuretools.vscode-docker",
         "EditorConfig.EditorConfig",
         "mhutchie.git-graph",
-        "zaaack.markdown-editor"
+        "zaaack.markdown-editor",
+        "github.vscode-github-actions"
       ],
       "settings": {
         "dotnet.defaultSolution": "DataFilters.sln",
