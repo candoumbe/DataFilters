@@ -1,0 +1,7 @@
+{
+  "$schema": "./build.schema.json",
+  "GitHubToken": "v1:7BfFGmnBKe1ooQo8yMphryn6JR8UKqlGyrleulbOMvHMC7Y7m2Phf2gfaLtvGNpTWrmEkpJeTZkKzGFba4DBzDGbnuDvi6n+lPZzqm/cVqitCvr2vCqRc/XEIdcrX6qq",
+  "NugetApiKey": "v1:NcNw809QaSHeV0FgscPdgSIg+egDaMafPCpvvKSHau+GVgIqlHrz/KLKBuXWMlbR",
+  "StrykerDashboardApiKey": "v1:VasgG/snrNvxp6hHM0B6i0y7KvvCWhxXgQGXUGzMoZlOXaULMdESZrBUrELYrbuX",
+  "CodecovToken": "v1:Ych71lF0Lgp/15E3LyauNSj3hjMp3EZeGq3uYCiUNqnwuT4+ZHdO2/zAGFGIfCcS"
+}

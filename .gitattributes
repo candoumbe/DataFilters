@@ -61,3 +61,13 @@
 #*.PDF   diff=astextplain
 #*.rtf   diff=astextplain
 #*.RTF   diff=astextplain
+# Squad: union merge for append-only team state files
+.squad/decisions.md merge=union
+.squad/agents/*/history.md merge=union
+.squad/log/** merge=union
+.squad/orchestration-log/** merge=union
+# Squad: union merge for append-only team state files
+.squad/rai/audit-trail.md merge=union
+# Squad: union merge for append-only team state files
+.squad/fact-checker/audit-trail.md merge=union
+.squad/casting/*.json text eol=lf

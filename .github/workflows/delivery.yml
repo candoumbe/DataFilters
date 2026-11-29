@@ -29,15 +29,18 @@ on:
       - '!LICENSE'
 
 jobs:
-  ubuntu-latest:
-    name: ubuntu-latest
-    runs-on: ubuntu-latest
+  ubuntu-22_04:
+    name: ubuntu-22_04
+    runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: 'global.json'
       - name: 'Cache: .nuke/temp, ~/.nuget/packages'
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             .nuke/temp
@@ -46,26 +49,26 @@ jobs:
       - name: 'Run: UnitTests, Publish, AddGithubRelease'
         run: ./build.cmd UnitTests Publish AddGithubRelease
         env:
-          NugetApiKey: ${{ secrets.NUGET_API_KEY }}
+          NuGetApiKey: ${{ secrets.NUGET_API_KEY }}
           CodecovToken: ${{ secrets.CODECOV_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: 'Publish: unit-tests'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: unit-tests
           path: output/artifacts/tests-results/unit-tests
-      - name: 'Publish: coverage-report'
-        uses: actions/upload-artifact@v4
+      - name: 'Publish: unit-tests-coverage'
+        uses: actions/upload-artifact@v7
         with:
-          name: coverage-report
-          path: output/artifacts/reports/coverage-report
-      - name: 'Publish: coverage-history'
-        uses: actions/upload-artifact@v4
+          name: unit-tests-coverage
+          path: output/artifacts/reports/coverage-report/unit-tests-coverage
+      - name: 'Publish: unit-tests-coverage-history'
+        uses: actions/upload-artifact@v7
         with:
-          name: coverage-history
-          path: output/artifacts/reports/coverage-history
+          name: unit-tests-coverage-history
+          path: output/artifacts/reports/coverage-history/unit-tests-coverage-history
       - name: 'Publish: packages'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: packages
           path: output/artifacts/packages

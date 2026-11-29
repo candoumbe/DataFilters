@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.15.0] / 2026-11-29
+### 🚀 New features
+
+- Added `net10.0` TFM support ([#502](https://github.com/candoumbe/datafilters/issues/502))
+- Added `net9.0` and `net10.0` target frameworks to `DataFilters`, `DataFilters.Expressions` and `DataFilters.Queries`
+
+### 🚨 Fixes
+
+- Fixed the computation of `Filter.Field` and `Filter.Constraint`, and of the targeted property type (generic types and arrays are now handled) when converting filters to expressions
+
+### 🧹 Housekeeping
+
+- Bumped the .NET SDK to `10.0.404` and updated the Dev Container tooling
+- Migrated the build project from Nuke to Fallout and upgraded Candoumbe.Pipelines to `3.0.0-rc.42`
+- Centralized NuGet package management (`Directory.Packages.props`), added NuGet package source mapping and enabled NuGet auditing in CI
+- Replaced FluentAssertions with AwesomeAssertions in the test projects
+- Reduced allocations in the grammar parser by using string segment lists instead of strings ([#448](https://github.com/candoumbe/datafilters/issues/448))
+- Bumped `Ultimately` to `4.0.0`
+- Updated Squad team
+- Re-enabled mutation testing (Stryker) on the nightly pipeline for `DataFilters`, `DataFilters.Expressions` and `DataFilters.Queries`
+
 ## [0.13.2] / 2025-09-14
 ### 🚨 Fixes
 
@@ -214,7 +235,8 @@ for a corresponding property ([#8](https://github.com/candoumbe/datafilters/issu
 - Added support for "equals" operator on collections
 - Added support for "contains" operator on collections.
 
-[Unreleased]: https://github.com/candoumbe/DataFilters/compare/0.13.2...HEAD
+[Unreleased]: https://github.com/candoumbe/DataFilters/compare/0.15.0...HEAD
+[0.15.0]: https://github.com/candoumbe/DataFilters/compare/0.13.2...0.15.0
 [0.13.2]: https://github.com/candoumbe/DataFilters/compare/0.13.1...0.13.2
 [0.13.1]: https://github.com/candoumbe/DataFilters/compare/0.13.0...0.13.1
 [0.13.0]: https://github.com/candoumbe/DataFilters/compare/0.12.0...0.13.0

@@ -264,9 +264,27 @@ __pycache__/
 .vscode/
 output/
 
-# Nuke temp directory
-/.nuke/temp
+# Fallout temp directory
+/.fallout/temp
 
 # Stryker output
 [Ss]tryker[Oo]utput/
-/.qodo
+
+# Ignore .qodo
+.qodo
+# Squad: ignore runtime state (logs, inbox, sessions)
+.squad/orchestration-log/
+.squad/log/
+.squad/decisions/inbox/
+.squad/sessions/
+# Squad: SubSquad activation file (local to this machine)
+.squad-workstream
+# Squad: ignore runtime state (logs, inbox, sessions)
+.squad/.scratch/
+.squad/.cache/
+*/**/.env
+
+# dotnet run-file cache
+/dotnet/runfile-discovery/
+
+.squad/backend/
