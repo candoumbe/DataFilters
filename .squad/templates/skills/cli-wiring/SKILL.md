@@ -1,3 +1,11 @@
+---
+name: "cli-wiring"
+description: "Checklist for wiring a new Squad CLI command: route it in cli-entry.ts, add help text, and test that it is reachable"
+domain: "cli"
+confidence: "high"
+source: "team-decision"
+---
+
 # Skill: CLI Command Wiring
 
 **Bug class:** Commands implemented in `packages/squad-cli/src/cli/commands/` but never routed in `cli-entry.ts`.
@@ -30,7 +38,7 @@
 | Type | Example | How to wire |
 |------|---------|-------------|
 | Standard command | `export.ts`, `build.ts` | `run*()` function, parse flags from `args` |
-| Placeholder command | `loop`, `hire` | Inline in cli-entry.ts, prints pending message |
+| Placeholder command | `loop`, `cast` (alias: `hire`) | Inline in cli-entry.ts, prints pending message |
 | Utility/check module | `rc-tunnel.ts`, `copilot-bridge.ts` | Wire as diagnostic check (e.g., `isDevtunnelAvailable()`) |
 | Subcommand of another | `init-remote.ts` | Already used inside parent + standalone alias |
 
@@ -44,4 +52,4 @@ Use dynamic `await import()` for command modules to keep startup fast (lazy load
 
 ## History
 
-- **#237 / PR #244:** 4 commands wired (rc, copilot-bridge, init-remote, rc-tunnel). aspire, link, loop, hire were already present.
+- **#237 / PR #244:** 4 commands wired (rc, copilot-bridge, init-remote, rc-tunnel). aspire, link, loop, cast (née hire) were already present.
