@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [0.15.0] / 2026-11-29
 ### 🚀 New features
 
 - Added `net10.0` TFM support ([#502](https://github.com/candoumbe/datafilters/issues/502))
@@ -233,7 +235,8 @@ for a corresponding property ([#8](https://github.com/candoumbe/datafilters/issu
 - Added support for "equals" operator on collections
 - Added support for "contains" operator on collections.
 
-[Unreleased]: https://github.com/candoumbe/DataFilters/compare/0.13.2...HEAD
+[Unreleased]: https://github.com/candoumbe/DataFilters/compare/0.15.0...HEAD
+[0.15.0]: https://github.com/candoumbe/DataFilters/compare/0.13.2...0.15.0
 [0.13.2]: https://github.com/candoumbe/DataFilters/compare/0.13.1...0.13.2
 [0.13.1]: https://github.com/candoumbe/DataFilters/compare/0.13.0...0.13.1
 [0.13.0]: https://github.com/candoumbe/DataFilters/compare/0.12.0...0.13.0
