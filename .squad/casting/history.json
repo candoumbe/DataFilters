@@ -1,19 +1,21 @@
 {
-  "universe_usage": [
+  "universe_usage_history": [
     {
       "universe": "the-expanse",
-      "assignment_id": "datafilters-issue-338-squad-init",
-      "used_names": ["holden", "amos", "naomi"],
-      "allocated_at": "2026-03-25T00:00:00Z",
-      "available_names": [
-        "alex",
-        "chrisjen",
-        "avasarala",
-        "bobbie",
-        "drummer",
-        "proto",
-        "peaches"
+      "used_at": "2026-03-25T00:00:00Z"
+    }
+  ],
+  "assignment_cast_snapshots": {
+    "datafilters-issue-338-squad-init": {
+      "universe": "the-expanse",
+      "created_at": "2026-03-25T00:00:00Z",
+      "agents": [
+        "holden",
+        "amos",
+        "naomi"
       ]
     }
-  ]
+  },
+  "transaction_id": "5523ad89-4443-4932-a632-d11f3e707d0e",
+  "registry_revision": 1
 }
