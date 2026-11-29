@@ -287,3 +287,4 @@ output/
 # dotnet run-file cache
 /dotnet/runfile-discovery/
 
+.squad/backend/
