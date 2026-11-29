@@ -1,423 +1,287 @@
 ---
 name: "release-process"
-description: "Step-by-step release checklist for Squad — prevents v0.8.22-style disasters"
-domain: "release-management"
+description: "Prepare, publish, recover, and verify Squad insider, preview, and stable releases"
+domain: "release"
 confidence: "high"
-source: "team-decision"
+source: "earned"
 ---
 
-## Context
+# Release Process
 
-This is the **definitive release runbook** for Squad. Born from the v0.8.22 release disaster (4-part semver mangled by npm, draft release never triggered publish, wrong NPM_TOKEN type, 6+ hours of broken `latest` dist-tag).
+This is the canonical Squad release runbook. Squad has three release channels
+and two long-lived branches:
 
-**Rule:** No agent releases Squad without following this checklist. No exceptions. No improvisation.
+| Source | Version | GitHub | npm | Standalone | Homebrew/WinGet |
+|--------|---------|--------|-----|------------|-----------------|
+| Insider dispatch from `dev` | Generated `X.Y.Z-insider.N` | Prerelease | `insider` | Yes | Yes |
+| Release dispatch from `dev` | `X.Y.Z-preview.N` | Prerelease | `preview` | Yes | Yes |
+| Promotion PR merged to `main` (or legacy workflow push) | `X.Y.Z` | Stable/latest | `latest` | Yes | Yes |
 
----
+The repository does not use a staging `preview` branch. Preview is a release
+channel, not a branch.
 
-## Pre-Release Validation
+## Non-negotiable rules
 
-Before starting ANY release work, validate the following:
+1. Never create release tags or GitHub Releases manually. `squad-release.yml`
+   creates both.
+2. Never reuse a version. A preview such as `0.14.0-preview.1` and stable
+   `0.14.0` are separate immutable releases.
+3. Keep the root, SDK, and CLI versions identical.
+4. Set the CLI's SDK dependency floor to `>=VERSION`; prerelease workspaces do
+   not match an older stable range.
+5. Add an exact `## [VERSION]` entry to `CHANGELOG.md`.
+6. Merge release preparation to `dev` and wait for CI before dispatching.
+7. Keep separate Homebrew casks and WinGet identifiers for each channel.
 
-### 1. Version Number Validation
+## Required credentials
 
-**Rule:** Only 3-part semver (major.minor.patch) or prerelease (major.minor.patch-tag.N) are valid. 4-part versions (0.8.21.4) are NOT valid semver and npm will mangle them.
+Configure these GitHub Actions secrets:
 
-```bash
-# Check version is valid semver
-node -p "require('semver').valid('0.8.22')"
-# Output: '0.8.22' = valid
-# Output: null = INVALID, STOP
+- `NPM_TOKEN`: an automation-capable npm publish token that does not require an
+  interactive OTP.
+- `HOMEBREW_TAP_TOKEN`: a classic GitHub PAT with `public_repo`, owned by an
+  account that has write access to `bradygaster/homebrew-squad`.
+- `WINGET_CREATE_GITHUB_TOKEN`: a classic GitHub PAT with `public_repo`, owned
+  by the account that maintains `tamirdresher/winget-pkgs`.
 
-# For prerelease versions
-node -p "require('semver').valid('0.8.23-preview.1')"
-# Output: '0.8.23-preview.1' = valid
-```
+## Human release-trigger boundary
 
-**If `semver.valid()` returns `null`:** STOP. Fix the version. Do NOT proceed.
+Agents may prepare versions, run validation, and recommend exact commands, but
+agents must never execute or dispatch live publication, promotion, or recovery
+workflows. Only a human executes the real trigger for these live workflows:
+`squad-release.yml`, `squad-agents-ai-release.yml`, `squad-insider-publish.yml`,
+`squad-promote.yml` with `dry_run=false`, `squad-version-promote.yml`,
+`squad-npm-publish.yml`, or `squad-standalone-release.yml`.
+Treat `squad-promote.yml --ref dev -f dry_run=true` as human-only too: the
+workflow still has `actions: write` and `contents: write`, checks out `dev`
+with the workflow token, installs dependencies, and runs the release build and
+tests. Do not describe any GitHub Actions release workflow as agent-safe once
+it has write-capable credentials or a dispatch path. Stop with verified
+commands and evidence for a human to run; human approval alone does not
+authorize an agent to fire the trigger.
 
-### 2. NPM_TOKEN Verification
+## Prepare a release
 
-**Rule:** NPM_TOKEN must be an **Automation token** (no 2FA required). User tokens with 2FA will fail in CI with EOTP errors.
-
-```bash
-# Check token type (requires npm CLI authenticated)
-npm token list
-```
-
-Look for:
-- ✅ `read-write` tokens with NO 2FA requirement = Automation token (correct)
-- ❌ Tokens requiring OTP = User token (WRONG, will fail in CI)
-
-**How to create an Automation token:**
-1. Go to npmjs.com → Settings → Access Tokens
-2. Click "Generate New Token"
-3. Select **"Automation"** (NOT "Publish")
-4. Copy token and save as GitHub secret: `NPM_TOKEN`
-
-**If using a User token:** STOP. Create an Automation token first.
-
-### 3. Branch and Tag State
-
-**Rule:** Release from `main` branch. Ensure clean state, no uncommitted changes, latest from origin.
-
-```bash
-# Ensure on main and clean
-git checkout main
-git pull origin main
-git status  # Should show: "nothing to commit, working tree clean"
-
-# Check tag doesn't already exist
-git tag -l "v0.8.22"
-# Output should be EMPTY. If tag exists, release already done or collision.
-```
-
-**If tag exists:** STOP. Either release was already done, or there's a collision. Investigate before proceeding.
-
-### 4. Disable bump-build.mjs
-
-**Rule:** `bump-build.mjs` is for dev builds ONLY. It must NOT run during release builds (it increments build numbers, creating 4-part versions).
+Verify `dev` and `main` share ancestry before changing versions:
 
 ```bash
-# Set env var to skip bump-build.mjs
-export SKIP_BUILD_BUMP=1
-
-# Verify it's set
-echo $SKIP_BUILD_BUMP
-# Output: 1
+git fetch origin dev main
+git merge-base origin/dev origin/main
 ```
 
-**For Windows PowerShell:**
-```powershell
-$env:SKIP_BUILD_BUMP = "1"
-```
+If that command returns no commit, stop and repair ancestry in a separate PR.
 
-**If not set:** `bump-build.mjs` will run and mutate versions. This causes disasters (see v0.8.22).
-
----
-
-## Release Workflow
-
-### Step 1: Version Bump
-
-Update version in all 3 package.json files (root + both workspaces) in lockstep.
+Choose a unique SemVer version and update all package manifests:
 
 ```bash
-# Set target version (no 'v' prefix)
-VERSION="0.8.22"
+VERSION=0.14.0-preview.1
+npm version "$VERSION" --workspaces --include-workspace-root --no-git-tag-version
+npm pkg set "dependencies.@bradygaster/squad-sdk=>=$VERSION" \
+  --workspace @bradygaster/squad-cli
+npm install --package-lock-only
+```
 
-# Validate it's valid semver BEFORE proceeding
+This updates the root package, both workspaces, and the lockfile. Confirm:
+
+```bash
 node -p "require('semver').valid('$VERSION')"
-# Must output the version string, NOT null
-
-# Update all 3 package.json files
-npm version $VERSION --workspaces --include-workspace-root --no-git-tag-version
-
-# Verify all 3 match
 grep '"version"' package.json packages/squad-sdk/package.json packages/squad-cli/package.json
-# All 3 should show: "version": "0.8.22"
+grep -F "## [$VERSION]" CHANGELOG.md
+SKIP_BUILD_BUMP=1 npm run build
+npx vitest run
 ```
 
-**Checkpoint:** All 3 package.json files have identical versions. Run `semver.valid()` one more time to be sure.
+The validation build must not mutate package versions or the lockfile; check
+`git diff -- package.json packages/squad-sdk/package.json packages/squad-cli/package.json
+package-lock.json` afterward and stop if any version-only change appears.
 
-### Step 2: Commit and Tag
+Release preparation lands through a normal PR to `dev`. Do not push directly to
+`main`.
 
-```bash
-# Commit version bump
-git add package.json packages/squad-sdk/package.json packages/squad-cli/package.json
-git commit -m "chore: bump version to $VERSION
+## Publish a preview release
 
-Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>"
+Preview versions must contain a prerelease suffix, for example
+`0.14.0-preview.1`.
 
-# Create tag (with 'v' prefix)
-git tag -a "v$VERSION" -m "Release v$VERSION"
+After the release-preparation PR is merged and `dev` CI is green:
 
-# Push commit and tag
-git push origin main
-git push origin "v$VERSION"
-```
-
-**Checkpoint:** Tag created and pushed. Verify with `git tag -l "v$VERSION"`.
-
-### Step 3: Create GitHub Release
-
-**CRITICAL:** Release must be **published**, NOT draft. Draft releases don't trigger `publish.yml` workflow.
+Human-only reference command: this live publish workflow must be run by a human. Agents must stop, hand off, and not execute it directly.
 
 ```bash
-# Create GitHub Release (NOT draft)
-gh release create "v$VERSION" \
-  --title "v$VERSION" \
-  --notes "Release notes go here" \
-  --latest
-
-# Verify release is PUBLISHED (not draft)
-gh release view "v$VERSION"
-# Output should NOT contain "(draft)"
-```
-
-**If output contains `(draft)`:** STOP. Delete the release and recreate without `--draft` flag.
-
-```bash
-# If you accidentally created a draft, fix it:
-gh release edit "v$VERSION" --draft=false
-```
-
-**Checkpoint:** Release is published (NOT draft). The `release: published` event fired and triggered `publish.yml`.
-
-### Step 4: Monitor Workflow
-
-The `publish.yml` workflow should start automatically within 10 seconds of release creation.
-
-```bash
-# Watch workflow runs
-gh run list --workflow=publish.yml --limit 1
-
-# Get detailed status
-gh run view --log
-```
-
-**Expected flow:**
-1. `publish-sdk` job runs → publishes `@bradygaster/squad-sdk`
-2. Verify step runs with retry loop (up to 5 attempts, 15s interval) to confirm SDK on npm registry
-3. `publish-cli` job runs → publishes `@bradygaster/squad-cli`
-4. Verify step runs with retry loop to confirm CLI on npm registry
-
-**If workflow fails:** Check the logs. Common issues:
-- EOTP error = wrong NPM_TOKEN type (use Automation token)
-- Verify step timeout = npm propagation delay (retry loop should handle this, but propagation can take up to 2 minutes in rare cases)
-- Version mismatch = package.json version doesn't match tag
-
-**Checkpoint:** Both jobs succeeded. Workflow shows green checkmarks.
-
-### Step 5: Verify npm Publication
-
-Manually verify both packages are on npm with correct `latest` dist-tag.
-
-```bash
-# Check SDK
-npm view @bradygaster/squad-sdk version
-# Output: 0.8.22
-
-npm dist-tag ls @bradygaster/squad-sdk
-# Output should show: latest: 0.8.22
-
-# Check CLI
-npm view @bradygaster/squad-cli version
-# Output: 0.8.22
-
-npm dist-tag ls @bradygaster/squad-cli
-# Output should show: latest: 0.8.22
-```
-
-**If versions don't match:** Something went wrong. Check workflow logs. DO NOT proceed with GitHub Release announcement until npm is correct.
-
-**Checkpoint:** Both packages show correct version. `latest` dist-tags point to the new version.
-
-### Step 6: Test Installation
-
-Verify packages can be installed from npm (real-world smoke test).
-
-```bash
-# Create temp directory
-mkdir /tmp/squad-release-test && cd /tmp/squad-release-test
-
-# Test SDK installation
-npm init -y
-npm install @bradygaster/squad-sdk
-node -p "require('@bradygaster/squad-sdk/package.json').version"
-# Output: 0.8.22
-
-# Test CLI installation
-npm install -g @bradygaster/squad-cli
-squad --version
-# Output: 0.8.22
-
-# Cleanup
-cd -
-rm -rf /tmp/squad-release-test
-```
-
-**If installation fails:** npm registry issue or package metadata corruption. DO NOT announce release until this works.
-
-**Checkpoint:** Both packages install cleanly. Versions match.
-
-### Step 7: Sync dev to Next Preview
-
-After main release, sync dev to the next preview version.
-
-```bash
-# Checkout dev
-git checkout dev
-git pull origin dev
-
-# Bump to next preview version (e.g., 0.8.23-preview.1)
-NEXT_VERSION="0.8.23-preview.1"
-
-# Validate semver
-node -p "require('semver').valid('$NEXT_VERSION')"
-# Must output the version string, NOT null
-
-# Update all 3 package.json files
-npm version $NEXT_VERSION --workspaces --include-workspace-root --no-git-tag-version
-
-# Commit
-git add package.json packages/squad-sdk/package.json packages/squad-cli/package.json
-git commit -m "chore: bump dev to $NEXT_VERSION
-
-Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>"
-
-# Push
-git push origin dev
-```
-
-**Checkpoint:** dev branch now shows next preview version. Future dev builds will publish to `@preview` dist-tag.
-
----
-
-## Manual Publish (Fallback)
-
-If `publish.yml` workflow fails or needs to be bypassed, use `workflow_dispatch` to manually trigger publish.
-
-```bash
-# Trigger manual publish
-gh workflow run publish.yml -f version="0.8.22"
-
-# Monitor the run
+VERSION=0.14.0-preview.1
+gh workflow run squad-release.yml \
+  --ref dev \
+  -f confirm_tag="v$VERSION"
 gh run watch
 ```
 
-**Rule:** Only use this if automated publish failed. Always investigate why automation failed and fix it for next release.
+The workflow:
 
----
+1. Requires the dispatch ref to be `dev`.
+2. Rejects a stable `X.Y.Z` version.
+3. Creates `v$VERSION` and a GitHub prerelease.
+4. Publishes both npm packages with `--tag preview`.
+5. Uploads six standalone archives and `SHA256SUMS.txt`.
+6. Updates the `squad-preview` Homebrew cask and
+   `bradygaster.Squad.Preview` WinGet package.
 
-## Rollback Procedure
-
-If a release is broken and needs to be rolled back:
-
-### 1. Unpublish from npm (Nuclear Option)
-
-**WARNING:** npm unpublish is time-limited (24 hours) and leaves the version slot burned. Only use if version is critically broken.
-
-```bash
-# Unpublish (requires npm owner privileges)
-npm unpublish @bradygaster/squad-sdk@0.8.22
-npm unpublish @bradygaster/squad-cli@0.8.22
-```
-
-### 2. Deprecate on npm (Preferred)
-
-**Preferred approach:** Mark version as deprecated, publish a hotfix.
+Install the resulting preview:
 
 ```bash
-# Deprecate broken version
-npm deprecate @bradygaster/squad-sdk@0.8.22 "Broken release, use 0.8.22.1 instead"
-npm deprecate @bradygaster/squad-cli@0.8.22 "Broken release, use 0.8.22.1 instead"
-
-# Publish hotfix version
-# (Follow this runbook with version 0.8.22.1)
+npm install -g @bradygaster/squad-cli@preview
 ```
 
-### 3. Delete GitHub Release and Tag
+The same preview is available through `brew install --cask squad-preview` and
+`winget install --id bradygaster.Squad.Preview --exact`.
+
+## Publish an insider release
+
+Start an on-demand snapshot from `dev`:
+
+Human-only reference command: this live publish workflow must be run by a human. Agents must stop, hand off, and not execute it directly.
 
 ```bash
-# Delete GitHub Release
-gh release delete "v0.8.22" --yes
-
-# Delete tag locally and remotely
-git tag -d "v0.8.22"
-git push origin --delete "v0.8.22"
+gh workflow run squad-insider-publish.yml --ref dev -f dry_run=false
+gh run watch
 ```
 
-### 4. Revert Commit on main
+The workflow computes the next immutable `X.Y.Z-insider.N` version, publishes
+npm `insider`, creates a GitHub prerelease, uploads standalone bundles, updates
+the `squad-insider` Homebrew cask, and opens or reuses the
+`bradygaster.Squad.Insider` WinGet PR.
+
+## Publish a stable release
+
+Stable versions must be exactly `X.Y.Z`. Prepare and merge the stable version
+to `dev`, then human-only validate the sanitized merge without changing
+`main`:
 
 ```bash
-# Revert version bump commit
-git checkout main
-git revert HEAD
-git push origin main
+gh workflow run squad-promote.yml --ref dev -f dry_run=true
+gh run watch
 ```
 
-**Checkpoint:** Tag and release deleted. main branch reverted. npm packages deprecated or unpublished.
+Do not treat this as an agent-safe command. It still checks out `dev` with
+workflow credentials and runs repository build/test logic. Only a human should
+fire it. Start the real promotion:
 
----
+Human-only reference command: this live publish workflow must be run by a human. Agents must stop, hand off, and not execute it directly.
 
-## Common Failure Modes
+```bash
+gh workflow run squad-promote.yml --ref dev -f dry_run=false
+gh run watch
+```
 
-### EOTP Error (npm OTP Required)
+When a validated sanitized promotion branch already exists in the upstream
+repository, a human can instead have `github-actions[bot]` open the protected
+`main` PR:
 
-**Symptom:** Workflow fails with `EOTP` error.  
-**Root cause:** NPM_TOKEN is a User token with 2FA enabled. CI can't provide OTP.  
-**Fix:** Replace NPM_TOKEN with an Automation token (no 2FA). See "NPM_TOKEN Verification" above.
+```bash
+gh workflow run squad-promote.yml --ref dev \
+  -f dry_run=false \
+  -f promotion_branch=chore/promote-X.Y.Z
+```
 
-### Verify Step 404 (npm Propagation Delay)
+The workflow revalidates the branch, builds it, runs the release-gate tests,
+and opens the PR with `GITHUB_TOKEN`. GitHub may hold the resulting
+`pull_request` workflow runs for maintainer approval. A maintainer with write
+access must approve those runs, approve the PR, and merge it. The merge push
+to `main` starts `squad-release.yml` normally.
 
-**Symptom:** Verify step fails with 404 even though publish succeeded.  
-**Root cause:** npm registry propagation delay (5-30 seconds).  
-**Fix:** Verify step now has retry loop (5 attempts, 15s interval). Should auto-resolve. If not, wait 2 minutes and re-run workflow.
+Without `promotion_branch`, the legacy workflow:
 
-### Version Mismatch (package.json ≠ tag)
+`squad-promote.yml`:
 
-**Symptom:** Verify step fails with "Package version (X) does not match target version (Y)".  
-**Root cause:** package.json version doesn't match the tag version.  
-**Fix:** Ensure all 3 package.json files were updated in Step 1. Re-run `npm version` if needed.
+1. Merges `origin/dev` directly into `main`.
+2. Removes `.ai-team/`, `.squad/`, `.ai-team-templates/`, `team-docs/`, and
+   `docs/proposals/` from the release tree.
+3. Rejects unresolved conflicts, prerelease versions, mismatched package
+   versions, and missing changelog entries.
+4. Installs dependencies, builds, and runs release tests.
+5. Pushes `main` and explicitly dispatches `squad-release.yml`.
 
-### 4-Part Version Mangled by npm
+The explicit dispatch is required because GitHub suppresses push-triggered
+workflow runs for commits authenticated with `GITHUB_TOKEN`. The release
+workflow creates the stable tag and GitHub Release, publishes npm `latest`,
+uploads standalone archives, updates Homebrew, and opens or reuses the WinGet
+PR.
 
-**Symptom:** Published version on npm doesn't match package.json (e.g., 0.8.21.4 became 0.8.2-1.4).  
-**Root cause:** 4-part versions are NOT valid semver. npm's parser misinterprets them.  
-**Fix:** NEVER use 4-part versions. Only 3-part (0.8.22) or prerelease (0.8.23-preview.1). Run `semver.valid()` before ANY commit.
+## Verify publication
 
-### Draft Release Didn't Trigger Workflow
+Use `insider`, `preview`, or `latest` for `DIST_TAG`:
 
-**Symptom:** Release created but `publish.yml` never ran.  
-**Root cause:** Release was created as a draft. Draft releases don't emit `release: published` event.  
-**Fix:** Edit release and change to published: `gh release edit "v$VERSION" --draft=false`. Workflow should trigger immediately.
+```bash
+VERSION=0.14.0
+DIST_TAG=latest
 
----
+npm view @bradygaster/squad-sdk "dist-tags.$DIST_TAG"
+npm view @bradygaster/squad-cli "dist-tags.$DIST_TAG"
+gh release view "v$VERSION"
+```
 
-## Validation Checklist
+The npm values must equal `VERSION`. The GitHub Release must contain:
 
-Before starting ANY release, confirm:
+```text
+squad-linux-x64.tar.gz
+squad-linux-arm64.tar.gz
+squad-darwin-x64.tar.gz
+squad-darwin-arm64.tar.gz
+squad-win32-x64.zip
+squad-win32-arm64.zip
+SHA256SUMS.txt
+```
 
-- [ ] Version is valid semver: `node -p "require('semver').valid('VERSION')"` returns the version string (NOT null)
-- [ ] NPM_TOKEN is an Automation token (no 2FA): `npm token list` shows `read-write` without OTP requirement
-- [ ] Branch is clean: `git status` shows "nothing to commit, working tree clean"
-- [ ] Tag doesn't exist: `git tag -l "vVERSION"` returns empty
-- [ ] `SKIP_BUILD_BUMP=1` is set: `echo $SKIP_BUILD_BUMP` returns `1`
+For every release, also verify the channel's Homebrew cask (`squad`,
+`squad-preview`, or `squad-insider`) and WinGet identifier
+(`bradygaster.Squad`, `.Preview`, or `.Insider`) reference the new version.
 
-Before creating GitHub Release:
+## Recovery
 
-- [ ] All 3 package.json files have matching versions: `grep '"version"' package.json packages/*/package.json`
-- [ ] Commit is pushed: `git log origin/main..main` returns empty
-- [ ] Tag is pushed: `git ls-remote --tags origin vVERSION` returns the tag SHA
+The top-level release workflow intentionally does not republish after its tag
+already exists. Rerun the failed child job, or dispatch the reusable workflow
+from the branch that owns that release channel while building from the
+immutable tag.
 
-After GitHub Release:
+Stable recovery:
 
-- [ ] Release is published (NOT draft): `gh release view "vVERSION"` output doesn't contain "(draft)"
-- [ ] Workflow is running: `gh run list --workflow=publish.yml --limit 1` shows "in_progress"
+Human-only reference command: this live publish workflow must be run by a human. Agents must stop, hand off, and not execute it directly.
 
-After workflow completes:
+```bash
+VERSION=0.14.0
+gh workflow run squad-npm-publish.yml --ref main \
+  -f version="$VERSION" -f source_ref="v$VERSION"
+gh workflow run squad-standalone-release.yml --ref main \
+  -f upload=true -f release_tag="v$VERSION" -f source_ref="v$VERSION"
+```
 
-- [ ] Both jobs succeeded: Workflow shows green checkmarks
-- [ ] SDK on npm: `npm view @bradygaster/squad-sdk version` returns correct version
-- [ ] CLI on npm: `npm view @bradygaster/squad-cli version` returns correct version
-- [ ] `latest` tags correct: `npm dist-tag ls @bradygaster/squad-sdk` shows `latest: VERSION`
-- [ ] Packages install: `npm install @bradygaster/squad-cli` succeeds
+Preview recovery:
 
-After dev sync:
+Human-only reference command: this live publish workflow must be run by a human. Agents must stop, hand off, and not execute it directly.
 
-- [ ] dev branch has next preview version: `git show dev:package.json | grep version` shows next preview
+```bash
+VERSION=0.14.0-preview.1
+gh workflow run squad-npm-publish.yml --ref dev \
+  -f version="$VERSION" -f source_ref="v$VERSION"
+gh workflow run squad-standalone-release.yml --ref dev \
+  -f upload=true -f release_tag="v$VERSION" -f source_ref="v$VERSION"
+```
 
----
+Publication is idempotent. Existing package versions and release assets are
+verified rather than overwritten. npm publication fails instead of silently
+moving `latest` or `preview` away from an existing version.
 
-## Post-Mortem Reference
+## After a stable release
 
-This skill was created after the v0.8.22 release disaster. Full retrospective: `.squad/decisions/inbox/keaton-v0822-retrospective.md`
+Prepare the next development version in a normal PR to `dev`:
 
-**Key learnings:**
-1. No release without a runbook = improvisation = disaster
-2. Semver validation is mandatory — 4-part versions break npm
-3. NPM_TOKEN type matters — User tokens with 2FA fail in CI
-4. Draft releases are a footgun — they don't trigger automation
-5. Retry logic is essential — npm propagation takes time
+```bash
+NEXT_VERSION=0.15.0-preview.1
+npm version "$NEXT_VERSION" --workspaces --include-workspace-root --no-git-tag-version
+npm pkg set "dependencies.@bradygaster/squad-sdk=>=$NEXT_VERSION" \
+  --workspace @bradygaster/squad-cli
+npm install --package-lock-only
+```
 
-**Never again.**
+Do not merge `main` back into `dev`; the promotion commit already has `dev` as
+its parent, while the stripped internal state intentionally remains only on
+`dev`.
