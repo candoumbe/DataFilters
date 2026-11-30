@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### ⚠️ Breaking Changes
+
+- Dropped `net8.0` support ([#675](https://github.com/candoumbe/DataFilters/issues/675))
 
 ## [0.15.0] / 2026-11-29
 ### 🚀 New features
