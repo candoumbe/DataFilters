@@ -22,7 +22,7 @@ jobs:
     steps:
       - name: Require Copilot assignment token
         if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'squad:copilot'
-        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b #v7
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         env:
           COPILOT_ASSIGN_TOKEN: ${{ secrets.COPILOT_ASSIGN_TOKEN }}
         with:
@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Identify assigned member and trigger work
-        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b #v7
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         with:
           script: |
             const fs = require('fs');
@@ -133,7 +133,7 @@ jobs:
       # Separate step: assign @copilot using PAT (required for coding agent)
       - name: Assign @copilot coding agent
         if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'squad:copilot'
-        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b #v7
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         with:
           github-token: ${{ secrets.COPILOT_ASSIGN_TOKEN }}
           script: |
@@ -191,7 +191,7 @@ jobs:
       # The default GITHUB_TOKEN does not create another issues:labeled workflow run.
       - name: Ensure parent squad label
         if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'squad:copilot'
-        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b #v7
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         with:
           script: |
             const owner = context.repo.owner;
