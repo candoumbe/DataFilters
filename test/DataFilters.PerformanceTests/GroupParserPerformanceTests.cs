@@ -10,7 +10,6 @@ using Superpower.Model;
 namespace DataFilters.PerformanceTests;
 
 [MemoryDiagnoser]
-[SimpleJob(RuntimeMoniker.Net80)]
 [SimpleJob(RuntimeMoniker.Net90)]
 [SimpleJob(RuntimeMoniker.Net10_0)]
 [SuppressMessage("Performance", "CA1822:Marquer les membres comme étant static")]

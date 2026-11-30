@@ -43,7 +43,7 @@
 
   <!-- Set package references based on target framework -->
   <Choose>
-    <When Condition="'$(TargetFramework)' == 'netstandard2.1' or '$(TargetFramework)' == 'net8.0' or '$(TargetFramework)' == 'net9.0' ">
+    <When Condition="'$(TargetFramework)' == 'netstandard2.1' or '$(TargetFramework)' == 'net9.0' ">
       <ItemGroup>
         <PackageReference Include="Optional" />
       </ItemGroup>
