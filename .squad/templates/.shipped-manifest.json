@@ -21,7 +21,6 @@
     ".github/skills/squad/SKILL.md": "5e4c08f0c9b297b194baf5ad73cafae644fead47a929ef4286cd0c3c58b5c142",
     ".github/skills/test-discipline/SKILL.md": "d84983f8e88130a670424796b38c4f947af9f05bb781c6b6e5bfdb81484345bc",
     ".github/skills/tiered-memory/SKILL.md": "1ed0bcef7dbcf6fcd8f41dea1a510080cccca866efed45bad6e59e62c6ededec",
-    ".github/workflows/squad-ci.yml": "43fb81d6b4ef24db16cac951e9f3e79e6976640b46c540de70aae8b38f02e33f",
     ".github/workflows/squad-docs.yml": "5e304cb2bc5b0670d57c5e34af831f06057b952e884b484fcb4d2e412697edc4",
     ".github/workflows/squad-heartbeat.yml": "e69f94f1f8dcbc0bb2205bb872af906073ea679e4013e18aca7b9cd790a6d266",
     ".github/workflows/squad-insider-release.yml": "fdcfe5912b57df945f0f29525a1bc6880e3afed9a00ad8153c6c9fab4e3710e5",

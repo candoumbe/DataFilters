@@ -6,10 +6,9 @@
     "ghcr.io/devcontainers/features/node:2": {
       "version": "lts"
     },
-    "ghcr.io/devcontainers/features/github-cli:1": {},
-    "ghcr.io/devcontainers-extra/features/gh-cli:1": {},
+    "ghcr.io/devcontainers/features/github-cli:1.1.3": {},
     "ghcr.io/devcontainers/features/copilot-cli:1.1.4": {},
-    "ghcr.io/devcontainers/features/docker-in-docker:4": {
+    "ghcr.io/devcontainers/features/docker-in-docker:4.1.3": {
       "moby": false,
       "dockerDashComposeVersion": "v2"
     },
@@ -48,7 +47,13 @@
         "dotnet.defaultSolution": "DataFilters.sln",
         "chat.tools.compressOutput.enabled": true,
         "chat.tools.riskAssessment.enabled": true,
-        "chat.permissions.default": "autoApprove"
+        "chat.permissions.default": "autoApprove",
+        "chat.defaultConfiguration": {
+          "mode": "interactive",
+          "approvals": "assisted"
+        },
+        "chat.agentHost.devContainer.credentialForwarding.enabled": true,
+        "chat.agentHost.devContainer.discovery.enabled": true
       }
     }
   },
