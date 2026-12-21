@@ -16,8 +16,7 @@
       "plugins": "git npm gh"
     },
     "ghcr.io/devcontainers/features/dotnet": {
-      "version": "10.0.404",
-      "additionalVersions": "10.0.301"
+      "version": "10.0.405"
     }
   },
   "containerEnv": {
