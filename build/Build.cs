@@ -14,6 +14,7 @@ using Fallout.Common.ProjectModel;
 using Fallout.Common.Tooling;
 using Fallout.Common.Tools.DotNet;
 using Fallout.Common.Tools.GitHub;
+using Fallout.Solutions;
 using static Serilog.Log;
 
 namespace DataFilters.ContinuousIntegration;
@@ -133,12 +134,12 @@ public class Build : EnhancedBuild,
     ICreateGithubRelease
 {
 
-    [Solution]
+    [Fallout.Common.ProjectModel.Solution]
     [Required]
-    public readonly Solution Solution;
+    public readonly Fallout.Common.ProjectModel.Solution Solution;
 
     ///<inheritdoc/>
-    Solution IHaveSolution.Solution => Solution;
+    Fallout.Common.ProjectModel.Solution IHaveSolution.Solution => Solution;
 
     public static int Main() => Execute<Build>(x => ((ICompile)x).Compile);
 
